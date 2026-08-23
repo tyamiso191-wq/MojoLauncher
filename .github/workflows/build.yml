@@ -1,1 +1,34 @@
+name: MojoLauncher Build
 
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Derle
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app_pojavlauncher:assembleFullDebug --no-daemon
+
+      - name: APK'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: MojoLauncher-debug
+          path: app_pojavlauncher/build/outputs/apk/**/*.apk
