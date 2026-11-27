@@ -1,0 +1,60 @@
+name: Import Rust FPS ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create separate branch
+        run: |
+          git checkout -b import-horizon-rust-fps
+
+      - name: Extract ZIP
+        run: |
+          ZIP="MojoLauncher-Horizon-Rust-FPS-Integrated.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP file not found: $ZIP"
+            exit 1
+          fi
+
+          mkdir -p /tmp/mojo-import
+          unzip -q "$ZIP" -d /tmp/mojo-import
+
+      - name: Copy project files
+        run: |
+          SOURCE="/tmp/mojo-import"
+
+          COUNT=$(find "$SOURCE" -mindepth 1 -maxdepth 1 -type d | wc -l)
+          FILES=$(find "$SOURCE" -mindepth 1 -maxdepth 1 -type f | wc -l)
+
+          if [ "$COUNT" -eq 1 ] && [ "$FILES" -eq 0 ]; then
+            SOURCE=$(find "$SOURCE" -mindepth 1 -maxdepth 1 -type d)
+          fi
+
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/workflows/import-zip.yml' \
+            "$SOURCE/" ./
+
+          rm -f MojoLauncher-Horizon-Rust-FPS-Integrated.zip
+
+      - name: Commit imported files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import Rust FPS integration files"
+          git push origin import-horizon-rust-fps
+          
